@@ -1,14 +1,15 @@
 # Byteser
 
-A 1990s-style web browser built with Python and PyQt6-WebEngine, using Google as the default search engine.
+A retro 1990s-styled desktop web browser built with Python and PyQt6, bundled with **ByteWeb** — an integrated local search engine.
 
 ## Features
 
-- **Retro 90s UI:** Classic beveled controls, toolbar layout, and nostalgic styling.
-- **Multi-Tab Browsing:** Open, switch between, and close multiple tabs.
-- **Smart URL Bar:** Automatically prepends `https://` for URLs or searches Google for queries.
-- **Bookmark Bar:** Saves bookmarks locally to `byteser_bookmarks.json`.
-- **Windows Executable (.exe):** Supports single-file packaging with PyInstaller.
+- **Retro 90s Interface:** Classic Windows 95/98 beveled 3D borders and toolbar styling.
+- **Built-in ByteWeb Search Engine:** Automatically starts a local Flask + SQLite search server (`127.0.0.1:5000`) in the background upon launch.
+- **Multi-Tab Browsing:** Open, switch, and close multiple tabs with automatic title synchronization.
+- **Smart Address Bar:** Navigates directly to URLs or queries ByteWeb automatically.
+- **Local Bookmarks:** Save and manage favorite links in `byteser_bookmarks.json`.
+- **Standalone Windows Executable:** Packages the browser and ByteWeb engine into a single `Byteser.exe`.
 
 ## Project Structure
 
@@ -18,35 +19,9 @@ Byteser/
 ├── logo.png
 ├── index.html
 ├── byteser_bookmarks.json
+├── ByteWeb/
+│   ├── app.py
+│   ├── byteweb.db
+│   └── templates/
+│       └── index.html
 └── README.md
-```
-
-## Installation & Usage
-
-1. Install dependencies:
-```bash
-pip install PyQt6 PyQt6-WebEngine
-```
-
-2. Run the browser:
-```bash
-python browser.py
-```
-
-## Building `.exe` (Windows)
-
-1. Install PyInstaller:
-```bash
-pip install pyinstaller
-```
-
-2. Build the executable:
-```bash
-pyinstaller --noconfirm --onefile --windowed --name Byteser --icon=logo.png --add-data "logo.png;." browser.py
-```
-
-The output file `Byteser.exe` will be created inside the `dist/` folder.
-
-## Author
-
-- **TenUser10**
