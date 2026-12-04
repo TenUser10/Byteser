@@ -1,220 +1,301 @@
 import sys
 import json
 import os
-from PyQt6.QtCore import QUrl
-from PyQt6.QtGui import QIcon
+from urllib.parse import quote_plus
+from PyQt6.QtCore import QUrl, Qt
+from PyQt6.QtGui import QIcon, QAction
 from PyQt6.QtWidgets import (
-    QApplication, QMainWindow, QToolBar, QLineEdit,
-    QTabWidget, QPushButton
+    QApplication,
+    QMainWindow,
+    QTabWidget,
+    QToolBar,
+    QLineEdit,
+    QPushButton,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QInputDialog,
 )
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
-STYLE_90S = """
-QMainWindow {
-    background-color: #c0c0c0;
-}
-QToolBar {
-    background-color: #c0c0c0;
-    border-top: 2px solid #ffffff;
-    border-left: 2px solid #ffffff;
-    border-right: 2px solid #808080;
-    border-bottom: 2px solid #808080;
-    spacing: 4px;
-    padding: 3px;
-}
-QPushButton {
-    background-color: #c0c0c0;
-    border-top: 2px solid #ffffff;
-    border-left: 2px solid #ffffff;
-    border-right: 2px solid #404040;
-    border-bottom: 2px solid #404040;
-    padding: 3px 8px;
-    font-family: "MS Sans Serif", Tahoma, sans-serif;
-    font-size: 12px;
-    color: #000000;
-}
-QPushButton:pressed {
-    border-top: 2px solid #404040;
-    border-left: 2px solid #404040;
-    border-right: 2px solid #ffffff;
-    border-bottom: 2px solid #ffffff;
-}
-QLineEdit {
-    background-color: #ffffff;
-    border-top: 2px solid #404040;
-    border-left: 2px solid #404040;
-    border-right: 2px solid #ffffff;
-    border-bottom: 2px solid #ffffff;
-    padding: 3px 5px;
-    font-family: "Courier New", monospace;
-    font-size: 12px;
-    color: #000000;
-}
-QTabWidget::pane {
-    border: 2px solid #808080;
-}
-QTabBar::tab {
-    background-color: #c0c0c0;
-    border-top: 2px solid #ffffff;
-    border-left: 2px solid #ffffff;
-    border-right: 2px solid #404040;
-    padding: 4px 10px;
-    font-family: "MS Sans Serif", Tahoma, sans-serif;
-    font-size: 11px;
-}
-QTabBar::tab:selected {
-    background-color: #dfdfdf;
-    font-weight: bold;
-}
-"""
 
-BOOKMARK_FILE = "byteser_bookmarks.json"
+BYTEWEB_HOME = "http://127.0.0.1:5000"
+BYTEWEB_SEARCH = "http://127.0.0.1:5000/?q="
+BOOKMARKS_FILE = "byteser_bookmarks.json"
 
-def resource_path(relative_path):
-    base_path = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-    return os.path.join(base_path, relative_path)
 
-class Byteser(QMainWindow):
+def resource_path(filename):
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, filename)
+
+
+class ByteserWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Byteser")
-        self.resize(1024, 700)
-        self.setStyleSheet(STYLE_90S)
+        self.resize(1024, 720)
+        icon_path = resource_path("logo.png")
+        if os.path.exists(icon_path):
+            self.setWindowIcon(QIcon(icon_path))
 
-        for icon_name in ("logo.png", "Byteser logo.svg"):
-            full_icon = resource_path(icon_name)
-            if os.path.exists(full_icon):
-                self.setWindowIcon(QIcon(full_icon))
-                break
+        self.setStyleSheet("""
+            QMainWindow, QWidget {
+                background-color: #C0C0C0;
+                color: #000000;
+                font-family: "MS Sans Serif", Arial, sans-serif;
+                font-size: 12px;
+            }
+            QToolBar {
+                background-color: #C0C0C0;
+                border-top: 2px solid #FFFFFF;
+                border-left: 2px solid #FFFFFF;
+                border-right: 2px solid #808080;
+                border-bottom: 2px solid #808080;
+                spacing: 3px;
+                padding: 3px;
+            }
+            QPushButton {
+                background-color: #C0C0C0;
+                border-top: 2px solid #FFFFFF;
+                border-left: 2px solid #FFFFFF;
+                border-right: 2px solid #808080;
+                border-bottom: 2px solid #808080;
+                padding: 3px 8px;
+                min-width: 24px;
+            }
+            QPushButton:pressed {
+                border-top: 2px solid #808080;
+                border-left: 2px solid #808080;
+                border-right: 2px solid #FFFFFF;
+                border-bottom: 2px solid #FFFFFF;
+                padding: 4px 7px 2px 9px;
+            }
+            QLineEdit {
+                background-color: #FFFFFF;
+                color: #000000;
+                border-top: 2px solid #808080;
+                border-left: 2px solid #808080;
+                border-right: 2px solid #FFFFFF;
+                border-bottom: 2px solid #FFFFFF;
+                padding: 3px 5px;
+            }
+            QTabWidget::pane {
+                border-top: 2px solid #FFFFFF;
+                border-left: 2px solid #FFFFFF;
+                border-right: 2px solid #808080;
+                border-bottom: 2px solid #808080;
+                background-color: #C0C0C0;
+            }
+            QTabBar::tab {
+                background-color: #C0C0C0;
+                border-top: 2px solid #FFFFFF;
+                border-left: 2px solid #FFFFFF;
+                border-right: 2px solid #808080;
+                padding: 4px 10px;
+                margin-right: 2px;
+            }
+            QTabBar::tab:selected {
+                background-color: #DFDFDF;
+                font-weight: bold;
+            }
+        """)
 
-        self.bookmarks = self.load_bookmarks()
+        central = QWidget()
+        self.setCentralWidget(central)
+        main_layout = QVBoxLayout(central)
+        main_layout.setContentsMargins(2, 2, 2, 2)
+        main_layout.setSpacing(2)
 
-        self.tabs = QTabWidget()
-        self.tabs.setDocumentMode(True)
-        self.tabs.setTabsClosable(True)
-        self.tabs.tabCloseRequested.connect(self.close_tab)
-        self.tabs.currentChanged.connect(self.current_tab_changed)
-        self.setCentralWidget(self.tabs)
+        nav_bar = QToolBar("Navigation")
+        nav_bar.setMovable(False)
+        self.addToolBar(nav_bar)
 
-        navbar = QToolBar("Navigation")
-        navbar.setMovable(False)
-        self.addToolBar(navbar)
+        self.back_btn = QPushButton("<")
+        self.back_btn.clicked.connect(self.go_back)
+        nav_bar.addWidget(self.back_btn)
 
-        btn_back = QPushButton("<")
-        btn_back.clicked.connect(lambda: self.current_browser().back())
-        navbar.addWidget(btn_back)
+        self.forward_btn = QPushButton(">")
+        self.forward_btn.clicked.connect(self.go_forward)
+        nav_bar.addWidget(self.forward_btn)
 
-        btn_forward = QPushButton(">")
-        btn_forward.clicked.connect(lambda: self.current_browser().forward())
-        navbar.addWidget(btn_forward)
+        self.reload_btn = QPushButton("Reload")
+        self.reload_btn.clicked.connect(self.reload_page)
+        nav_bar.addWidget(self.reload_btn)
 
-        btn_reload = QPushButton("Reload")
-        btn_reload.clicked.connect(lambda: self.current_browser().reload())
-        navbar.addWidget(btn_reload)
-
-        btn_home = QPushButton("Home")
-        btn_home.clicked.connect(self.navigate_home)
-        navbar.addWidget(btn_home)
+        self.home_btn = QPushButton("ByteWeb")
+        self.home_btn.clicked.connect(self.go_home)
+        nav_bar.addWidget(self.home_btn)
 
         self.url_bar = QLineEdit()
-        self.url_bar.returnPressed.connect(self.navigate_to_url)
-        navbar.addWidget(self.url_bar)
+        self.url_bar.setPlaceholderText("Search ByteWeb or enter URL...")
+        self.url_bar.returnPressed.connect(self.navigate_from_bar)
+        nav_bar.addWidget(self.url_bar)
 
-        btn_bookmark = QPushButton("+ Star")
-        btn_bookmark.clicked.connect(self.add_bookmark)
-        navbar.addWidget(btn_bookmark)
+        self.go_btn = QPushButton("Go")
+        self.go_btn.clicked.connect(self.navigate_from_bar)
+        nav_bar.addWidget(self.go_btn)
 
-        btn_new_tab = QPushButton("+ Tab")
-        btn_new_tab.clicked.connect(lambda: self.add_new_tab())
-        navbar.addWidget(btn_new_tab)
+        self.new_tab_btn = QPushButton("+ Tab")
+        self.new_tab_btn.clicked.connect(lambda: self.add_new_tab(BYTEWEB_HOME))
+        nav_bar.addWidget(self.new_tab_btn)
 
-        self.addToolBarBreak()
-        self.bookmark_bar = QToolBar("Bookmarks")
-        self.bookmark_bar.setMovable(False)
-        self.addToolBar(self.bookmark_bar)
-        self.render_bookmarks()
+        self.bookmark_bar_widget = QWidget()
+        self.bookmark_layout = QHBoxLayout(self.bookmark_bar_widget)
+        self.bookmark_layout.setContentsMargins(4, 2, 4, 2)
+        self.bookmark_layout.setSpacing(4)
 
-        self.add_new_tab(QUrl("https://www.google.com"), "Google")
+        add_bm_btn = QPushButton("+ Bookmark")
+        add_bm_btn.clicked.connect(self.save_current_bookmark)
+        self.bookmark_layout.addWidget(add_bm_btn)
+        self.bookmark_layout.addStretch()
+        main_layout.addWidget(self.bookmark_bar_widget)
 
-    def load_bookmarks(self):
-        if os.path.exists(BOOKMARK_FILE):
-            with open(BOOKMARK_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        return [
-            {"title": "Google", "url": "https://www.google.com"},
-            {"title": "GitHub", "url": "https://github.com"},
-            {"title": "YouTube", "url": "https://www.youtube.com"}
-        ]
+        self.tabs = QTabWidget()
+        self.tabs.setTabsClosable(True)
+        self.tabs.tabCloseRequested.connect(self.close_tab)
+        self.tabs.currentChanged.connect(self.sync_url_bar)
+        main_layout.addWidget(self.tabs)
 
-    def save_bookmarks(self):
-        with open(BOOKMARK_FILE, "w", encoding="utf-8") as f:
-            json.dump(self.bookmarks, f, ensure_ascii=False, indent=2)
+        self.load_bookmarks()
+        self.add_new_tab(BYTEWEB_HOME)
 
-    def render_bookmarks(self):
-        self.bookmark_bar.clear()
-        for item in self.bookmarks:
-            btn = QPushButton(item["title"][:12])
-            btn.clicked.connect(lambda _, u=item["url"]: self.current_browser().setUrl(QUrl(u)))
-            self.bookmark_bar.addWidget(btn)
+    def current_view(self):
+        widget = self.tabs.currentWidget()
+        if isinstance(widget, QWebEngineView):
+            return widget
+        return None
 
-    def add_bookmark(self):
-        url = self.current_browser().url().toString()
-        title = self.current_browser().page().title() or url
-        for b in self.bookmarks:
-            if b["url"] == url:
-                return
-        self.bookmarks.append({"title": title, "url": url})
-        self.save_bookmarks()
-        self.render_bookmarks()
+    def add_new_tab(self, url_str):
+        view = QWebEngineView()
+        view.setUrl(QUrl(url_str))
+        index = self.tabs.addTab(view, "ByteWeb")
+        self.tabs.setCurrentIndex(index)
 
-    def add_new_tab(self, qurl=None, label="New Tab"):
-        if qurl is None:
-            qurl = QUrl("https://www.google.com")
+        view.titleChanged.connect(
+            lambda title, v=view: self.update_tab_title(v, title)
+        )
+        view.urlChanged.connect(
+            lambda qurl, v=view: self.update_url_if_active(v, qurl)
+        )
 
-        browser = QWebEngineView()
-        browser.setUrl(qurl)
+    def close_tab(self, index):
+        if self.tabs.count() > 1:
+            self.tabs.removeTab(index)
+        else:
+            view = self.current_view()
+            if view:
+                view.setUrl(QUrl(BYTEWEB_HOME))
 
-        i = self.tabs.addTab(browser, label)
-        self.tabs.setCurrentIndex(i)
+    def update_tab_title(self, view, title):
+        idx = self.tabs.indexOf(view)
+        if idx != -1 and title:
+            self.tabs.setTabText(idx, title[:22])
 
-        browser.urlChanged.connect(lambda q, b=browser: self.update_urlbar(q, b))
-        browser.loadFinished.connect(lambda _, i=i, b=browser: self.tabs.setTabText(i, b.page().title()[:15]))
+    def update_url_if_active(self, view, qurl):
+        if view is self.current_view():
+            self.url_bar.setText(qurl.toString())
 
-    def close_tab(self, i):
-        if self.tabs.count() < 2:
-            return
-        self.tabs.removeTab(i)
+    def sync_url_bar(self, index):
+        view = self.current_view()
+        if view:
+            self.url_bar.setText(view.url().toString())
 
-    def current_browser(self):
-        return self.tabs.currentWidget()
-
-    def navigate_home(self):
-        self.current_browser().setUrl(QUrl("https://www.google.com"))
-
-    def navigate_to_url(self):
+    def navigate_from_bar(self):
         text = self.url_bar.text().strip()
         if not text:
             return
-        if "." in text and " " not in text:
-            if not text.startswith(("http://", "https://")):
-                text = "https://" + text
-            url = QUrl(text)
+        if text.startswith("http://") or text.startswith("https://"):
+            target = text
+        elif "." in text and " " not in text:
+            target = "http://" + text
         else:
-            url = QUrl(f"https://www.google.com/search?q={text}")
-        self.current_browser().setUrl(url)
+            target = BYTEWEB_SEARCH + quote_plus(text)
 
-    def update_urlbar(self, q, browser=None):
-        if browser != self.current_browser():
+        view = self.current_view()
+        if view:
+            view.setUrl(QUrl(target))
+
+    def go_back(self):
+        view = self.current_view()
+        if view:
+            view.back()
+
+    def go_forward(self):
+        view = self.current_view()
+        if view:
+            view.forward()
+
+    def reload_page(self):
+        view = self.current_view()
+        if view:
+            view.reload()
+
+    def go_home(self):
+        view = self.current_view()
+        if view:
+            view.setUrl(QUrl(BYTEWEB_HOME))
+
+    def load_bookmarks(self):
+        default_bookmarks = [
+            {"title": "ByteWeb", "url": BYTEWEB_HOME},
+        ]
+        bookmarks = default_bookmarks
+        if os.path.exists(BOOKMARKS_FILE):
+            try:
+                with open(BOOKMARKS_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    if isinstance(data, list) and data:
+                        bookmarks = data
+            except Exception:
+                bookmarks = default_bookmarks
+
+        while self.bookmark_layout.count() > 2:
+            item = self.bookmark_layout.takeAt(1)
+            if item.widget():
+                item.widget().deleteLater()
+
+        for bm in bookmarks:
+            btn = QPushButton(bm.get("title", "Link"))
+            target_url = bm.get("url", BYTEWEB_HOME)
+            btn.clicked.connect(lambda checked=False, u=target_url: self.open_in_current_tab(u))
+            self.bookmark_layout.insertWidget(self.bookmark_layout.count() - 1, btn)
+
+    def open_in_current_tab(self, url_str):
+        view = self.current_view()
+        if view:
+            view.setUrl(QUrl(url_str))
+
+    def save_current_bookmark(self):
+        view = self.current_view()
+        if not view:
             return
-        self.url_bar.setText(q.toString())
-        self.url_bar.setCursorPosition(0)
+        current_url = view.url().toString()
+        default_name = view.title() or current_url
+        name, ok = QInputDialog.getText(self, "Save Bookmark", "Name:", text=default_name)
+        if not ok or not name.strip():
+            return
 
-    def current_tab_changed(self, i):
-        qurl = self.current_browser().url()
-        self.update_urlbar(qurl, self.current_browser())
+        bookmarks = []
+        if os.path.exists(BOOKMARKS_FILE):
+            try:
+                with open(BOOKMARKS_FILE, "r", encoding="utf-8") as f:
+                    bookmarks = json.load(f)
+            except Exception:
+                bookmarks = []
 
-if __name__ == "__main__":
+        bookmarks.append({"title": name.strip(), "url": current_url})
+        with open(BOOKMARKS_FILE, "w", encoding="utf-8") as f:
+            json.dump(bookmarks, f, indent=2, ensure_ascii=False)
+
+        self.load_bookmarks()
+
+
+def main():
     app = QApplication(sys.argv)
-    window = Byteser()
+    window = ByteserWindow()
     window.show()
     sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()
