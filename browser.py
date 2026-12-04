@@ -35,7 +35,7 @@ def resource_path(filename):
     return os.path.join(base, filename)
 
 
-def wait_for_port(host, port, timeout=5.0):
+def wait_for_port(host, port, timeout=15.0):
     deadline = time.time() + timeout
     while time.time() < deadline:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
