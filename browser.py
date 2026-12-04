@@ -1,9 +1,13 @@
 import sys
 import json
 import os
+import socket
+import threading
+import time
+import importlib.util
 from urllib.parse import quote_plus
-from PyQt6.QtCore import QUrl, Qt
-from PyQt6.QtGui import QIcon, QAction
+from PyQt6.QtCore import QUrl
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -19,14 +23,48 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
 
-BYTEWEB_HOME = "http://127.0.0.1:5000"
-BYTEWEB_SEARCH = "http://127.0.0.1:5000/?q="
+BYTEWEB_HOST = "127.0.0.1"
+BYTEWEB_PORT = 5000
+BYTEWEB_HOME = f"http://{BYTEWEB_HOST}:{BYTEWEB_PORT}"
+BYTEWEB_SEARCH = f"http://{BYTEWEB_HOST}:{BYTEWEB_PORT}/?q="
 BOOKMARKS_FILE = "byteser_bookmarks.json"
 
 
 def resource_path(filename):
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base, filename)
+
+
+def wait_for_port(host, port, timeout=5.0):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(0.2)
+            if sock.connect_ex((host, port)) == 0:
+                return True
+        time.sleep(0.1)
+    return False
+
+
+def start_byteweb_server():
+    app_path = resource_path(os.path.join("ByteWeb", "app.py"))
+    if not os.path.exists(app_path):
+        return
+    byteweb_dir = os.path.dirname(app_path)
+    if byteweb_dir not in sys.path:
+        sys.path.insert(0, byteweb_dir)
+    spec = importlib.util.spec_from_file_location("byteweb_app", app_path)
+    if spec and spec.loader:
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        flask_app = getattr(module, "app", None)
+        if flask_app is not None:
+            flask_app.run(
+                host=BYTEWEB_HOST,
+                port=BYTEWEB_PORT,
+                debug=False,
+                use_reloader=False,
+            )
 
 
 class ByteserWindow(QMainWindow):
@@ -291,6 +329,10 @@ class ByteserWindow(QMainWindow):
 
 
 def main():
+    server_thread = threading.Thread(target=start_byteweb_server, daemon=True)
+    server_thread.start()
+    wait_for_port(BYTEWEB_HOST, BYTEWEB_PORT)
+
     app = QApplication(sys.argv)
     window = ByteserWindow()
     window.show()
