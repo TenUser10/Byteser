@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByteWeb Search</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #008080;
+            font-family: "MS Sans Serif", Tahoma, Verdana, sans-serif;
+            color: #000000;
+        }
+        .window {
+            max-width: 780px;
+            margin: 0 auto;
+            background-color: #c0c0c0;
+            border-top: 2px solid #ffffff;
+            border-left: 2px solid #ffffff;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+        }
+        .title-bar {
+            background-color: #000080;
+            color: #ffffff;
+            padding: 4px 8px;
+            font-weight: bold;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .body-box {
+            padding: 16px;
+        }
+        .logo-box {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+        .logo-box h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 1px;
+        }
+        .search-form {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 5px 8px;
+            font-family: "Courier New", monospace;
+            font-size: 13px;
+            background-color: #ffffff;
+            border-top: 2px solid #404040;
+            border-left: 2px solid #404040;
+            border-right: 2px solid #ffffff;
+            border-bottom: 2px solid #ffffff;
+        }
+        button {
+            padding: 5px 12px;
+            background-color: #c0c0c0;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            border-top: 2px solid #ffffff;
+            border-left: 2px solid #ffffff;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+        }
+        button:active {
+            border-top: 2px solid #404040;
+            border-left: 2px solid #404040;
+            border-right: 2px solid #ffffff;
+            border-bottom: 2px solid #ffffff;
+        }
+        .panel {
+            background-color: #ffffff;
+            border-top: 2px solid #404040;
+            border-left: 2px solid #404040;
+            border-right: 2px solid #ffffff;
+            border-bottom: 2px solid #ffffff;
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+        .result-item {
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #d0d0d0;
+        }
+        .result-title a {
+            font-weight: bold;
+            font-size: 14px;
+            color: #000080;
+            text-decoration: none;
+        }
+        .result-title a:hover {
+            text-decoration: underline;
+        }
+        .result-url {
+            font-size: 11px;
+            color: #006600;
+            font-family: "Courier New", monospace;
+            margin: 2px 0;
+        }
+        .result-snippet {
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        .add-form {
+            display: flex;
+            gap: 6px;
+        }
+        .status-bar {
+            padding: 4px 8px;
+            font-size: 11px;
+            border-top: 2px solid #808080;
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+    <div class="window">
+        <div class="title-bar">
+            <span>ByteWeb Search Engine</span>
+            <span>TenUser10</span>
+        </div>
+        <div class="body-box">
+            <div class="logo-box">
+                <h1>ByteWeb</h1>
+            </div>
+
+            <form class="search-form" method="get" action="/">
+                <input type="text" name="q" value="{{ q }}" placeholder="Search ByteWeb..." autofocus>
+                <button type="submit">Search</button>
+            </form>
+
+            {% if q %}
+            <div class="panel">
+                <div style="margin-bottom: 10px; font-size: 12px;">
+                    Results for <strong>{{ q }}</strong> ({{ results|length }})
+                </div>
+                {% if results %}
+                    {% for r in results %}
+                    <div class="result-item">
+                        <div class="result-title"><a href="{{ r.url }}" target="_blank">{{ r.title }}</a></div>
+                        <div class="result-url">{{ r.url }}</div>
+                        <div class="result-snippet">{{ r.snippet }}</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div style="font-size: 12px;">No matching pages in ByteWeb index yet. Add a URL below to index it.</div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="panel">
+                <div style="font-weight: bold; font-size: 12px; margin-bottom: 6px;">Index New URL</div>
+                <form class="add-form" method="post" action="/add">
+                    <input type="text" name="url" placeholder="https://example.com">
+                    <button type="submit">Index</button>
+                </form>
+            </div>
+        </div>
+        <div class="status-bar">
+            <span>Engine: ByteWeb SQLite</span>
+            <span>Ready</span>
+        </div>
+    </div>
+</body>
+</html>

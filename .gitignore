@@ -1,0 +1,8 @@
+<<<<<<< HEAD
+/dist
+/build
+=======
+/dist
+/build
+>>>>>>> ee5e44985efb5b82214a0cb3898bcc1c80de5503
+*.spec
