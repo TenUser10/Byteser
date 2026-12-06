@@ -1,6 +1,6 @@
 # Byteser
 
-A retro 1990s-styled desktop web browser built with Python and PyQt6, bundled with **ByteWeb** — an integrated local search engine.
+A retro 1990s-styled desktop web browser built with Python and PyQt6, bundled with **ByteWeb** (Run by Google)— an integrated local search engine.
 
 ## Features
 
